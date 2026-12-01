@@ -1,0 +1,1507 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#14281d" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Mon Avent" />
+  <title>Mon Avent sur mesure</title>
+
+  <!-- Polices : Fraunces (chaleureuse/éditoriale) et Plus Jakarta Sans (lisible sur mobile) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            serif: ['Fraunces', 'Georgia', 'serif'],
+            sans: ['Plus Jakarta Sans', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+          },
+          colors: {
+            pine: {
+              950: '#0a160f',
+              900: '#14281d',
+              800: '#1d3a2a',
+              700: '#284f3a',
+            },
+            crimson: {
+              900: '#49111a',
+              800: '#6c1826',
+              700: '#8d1f31',
+              600: '#b0273e',
+            },
+            gold: {
+              200: '#f7e5ad',
+              300: '#eed17e',
+              400: '#e2b84b',
+              500: '#c99728',
+            },
+            cream: {
+              50: '#fdfaf3',
+              100: '#f8f1e2',
+              200: '#efe3c8',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    :root {
+      color-scheme: dark;
+    }
+
+    body {
+      background: radial-gradient(circle at top center, #1e3d2c 0%, #102016 50%, #08110b 100%);
+      color: #fdfaf3;
+      min-height: 100dvh;
+      overflow-x: hidden;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* Flocons d'hiver discrets en arrière-plan */
+    .snow-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 0;
+    }
+
+    .snowflake {
+      position: absolute;
+      top: -12px;
+      color: rgba(253, 250, 243, 0.5);
+      user-select: none;
+      animation: snowfall linear infinite;
+      filter: drop-shadow(0 0 4px rgba(238, 209, 126, 0.25));
+    }
+
+    @keyframes snowfall {
+      0% {
+        transform: translate3d(0, -10px, 0) rotate(0deg);
+        opacity: 0;
+      }
+      12% {
+        opacity: 0.72;
+      }
+      88% {
+        opacity: 0.72;
+      }
+      100% {
+        transform: translate3d(var(--drift, 24px), 105vh, 0) rotate(320deg);
+        opacity: 0;
+      }
+    }
+
+    @keyframes twinkle {
+      0%, 100% { opacity: 0.45; transform: scale(0.95); }
+      50% { opacity: 1; transform: scale(1.08); }
+    }
+
+    .twinkle {
+      animation: twinkle 3.2s ease-in-out infinite;
+    }
+
+    /* Styles des cases du calendrier */
+    .door-card {
+      position: relative;
+      border-radius: 1.15rem;
+      transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease, border-color 0.2s ease;
+      touch-action: manipulation;
+    }
+
+    .door-card:active {
+      transform: scale(0.95);
+    }
+
+    .door-closed {
+      background: linear-gradient(155deg, #7c1c2c 0%, #56121d 65%, #3c0a12 100%);
+      border: 1.5px solid rgba(238, 209, 126, 0.42);
+      box-shadow:
+        0 8px 18px -6px rgba(0, 0, 0, 0.55),
+        inset 0 1px 0 rgba(255, 248, 224, 0.22);
+    }
+
+    .door-closed:hover {
+      border-color: rgba(247, 229, 173, 0.85);
+      box-shadow:
+        0 10px 22px -6px rgba(0, 0, 0, 0.65),
+        0 0 16px rgba(226, 184, 75, 0.22),
+        inset 0 1px 0 rgba(255, 248, 224, 0.35);
+    }
+
+    .door-open {
+      background: linear-gradient(155deg, #fdfaf3 0%, #f5ebd4 100%);
+      color: #16291e;
+      border: 1.5px solid rgba(201, 151, 40, 0.65);
+      box-shadow:
+        0 8px 18px -6px rgba(0, 0, 0, 0.45),
+        inset 0 0 0 1px rgba(255, 255, 255, 0.7);
+    }
+
+    .door-done {
+      background: linear-gradient(155deg, #e7f0ea 0%, #d4e4d9 100%);
+      color: #16291e;
+      border: 1.5px solid rgba(42, 82, 60, 0.55);
+    }
+
+    .door-locked-future {
+      opacity: 0.78;
+    }
+
+    .modal-backdrop {
+      background: rgba(6, 13, 9, 0.78);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+    }
+
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body class="font-sans antialiased selection:bg-gold-400 selection:text-pine-950">
+
+  <!-- Flocons animés -->
+  <div id="snowLayer" class="snow-layer" aria-hidden="true"></div>
+
+  <!-- Conteneur principal mobile-first -->
+  <div class="relative z-10 max-w-xl mx-auto min-h-dvh flex flex-col px-4 pt-5 pb-28 sm:px-6 sm:pt-7">
+
+    <!-- En-tête -->
+    <header class="text-center mb-5">
+      <div class="flex items-center justify-between gap-2 mb-3">
+        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-pine-800/80 border border-gold-400/30 text-gold-200 text-xs font-medium">
+          <span class="twinkle">✦</span>
+          <span>Décembre • 24 cases</span>
+        </span>
+
+        <!-- Bouton discret Mode Créateur (PIN) -->
+        <button id="openCreatorAuthBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-pine-900/90 hover:bg-pine-800 border border-gold-400/35 text-gold-200 text-xs font-semibold transition active:scale-95">
+          <span id="creatorBadgeDot" class="w-2 h-2 rounded-full bg-amber-400"></span>
+          <span id="creatorBadgeLabel">Mode Créateur (PIN)</span>
+        </button>
+      </div>
+
+      <h1 class="font-serif text-3xl sm:text-4xl font-semibold tracking-tight text-cream-50 leading-tight">
+        Mon Avent <span class="text-gold-300 italic">sur mesure</span>
+      </h1>
+      <p class="mt-1.5 text-xs sm:text-sm text-cream-100/80 max-w-md mx-auto leading-relaxed">
+        Pensé pour nos horaires décalés : mots du matin, attentions à la maison, fins de journée douces et bons flexibles.
+      </p>
+
+      <!-- Barre de progression et statut -->
+      <div class="mt-4 bg-pine-950/75 border border-gold-400/20 rounded-2xl p-3.5 text-left shadow-inner">
+        <div class="flex items-center justify-between text-xs mb-2">
+          <span class="text-cream-100/85 font-medium">
+            Cases ouvertes : <strong id="openedCountText" class="text-gold-300">1 / 24</strong>
+          </span>
+          <span class="text-emerald-300/90 font-medium">
+            Moments vécus : <strong id="doneCountText">0</strong>
+          </span>
+        </div>
+        <div class="w-full h-2.5 rounded-full bg-pine-900 overflow-hidden border border-white/5">
+          <div id="progressBarFill" class="h-full rounded-full bg-gradient-to-r from-crimson-600 via-gold-400 to-gold-200 transition-all duration-500 ease-out" style="width: 4%;"></div>
+        </div>
+
+        <div id="creatorStatusBar" class="mt-3 pt-2.5 border-t border-white/10 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <span id="dateLockSummary" class="text-cream-100/75">
+            Verrouillage par date actif (1er au jour actuel de décembre)
+          </span>
+
+          <button id="openInstallGuideBtn" type="button" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 text-cream-100/90 border border-white/10 transition active:scale-95">
+            <span>📱</span>
+            <span>Installer sur mobile</span>
+          </button>
+        </div>
+
+        <!-- Contrôles visibles uniquement quand le Mode Créateur est déverrouillé -->
+        <div id="creatorControlsPanel" class="hidden mt-3 pt-3 border-t border-gold-400/25 space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="text-xs font-semibold text-gold-300">✦ Mode Créateur actif</span>
+            <button id="lockCreatorBtn" type="button" class="text-xs px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/15 text-cream-100 transition">
+              Verrouiller le PIN
+            </button>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2 text-xs">
+            <button id="togglePreviewAllBtn" type="button" class="px-3 py-1.5 rounded-xl bg-pine-800 hover:bg-pine-700 text-cream-50 border border-gold-400/30 transition active:scale-95">
+              <span id="previewAllLabel">Tout prévisualiser : Désactivé</span>
+            </button>
+            <button id="openPinSettingsBtn" type="button" class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/15 text-cream-100 border border-white/10 transition active:scale-95">
+              🔑 Changer le PIN
+            </button>
+          </div>
+
+          <!-- Export / Import JSON -->
+          <div class="flex flex-wrap items-center gap-2 text-xs pt-1">
+            <button id="exportJsonBtn" type="button" class="px-3 py-1.5 rounded-xl bg-gold-400/20 hover:bg-gold-400/30 text-gold-200 border border-gold-400/35 font-medium transition active:scale-95">
+              📤 Exporter JSON
+            </button>
+            <label for="importJsonInput" class="cursor-pointer px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/15 text-cream-100 border border-white/10 font-medium transition active:scale-95">
+              📥 Importer JSON
+            </label>
+            <input id="importJsonInput" type="file" accept="application/json,.json" class="hidden" />
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Grille des 24 cases -->
+    <main aria-label="Grille du calendrier de l'Avent">
+      <div id="calendarGrid" class="grid grid-cols-3 sm:grid-cols-4 gap-3 sm:gap-3.5">
+        <!-- Rempli dynamiquement par JavaScript -->
+      </div>
+    </main>
+
+    <!-- Pied de page -->
+    <footer class="mt-8 text-center text-xs text-cream-100/60 space-y-1">
+      <p>Données enregistrées automatiquement dans le navigateur (localStorage).</p>
+      <p class="text-gold-200/70">Douceur & complicité au fil de décembre ♥</p>
+    </footer>
+  </div>
+
+  <!-- Barre d'actions flottante en bas -->
+  <nav aria-label="Actions rapides" class="fixed bottom-3 left-1/2 -translate-x-1/2 z-30 w-[calc(100%-2rem)] max-w-md bg-pine-950/92 backdrop-blur-md border border-gold-400/35 rounded-2xl shadow-2xl px-2 py-1.5 flex items-center justify-around gap-1">
+    <button id="navTodayBtn" type="button" class="flex-1 flex flex-col items-center justify-center py-1.5 px-2 rounded-xl text-cream-50 hover:bg-white/10 transition active:scale-95">
+      <span class="text-base leading-none">🎄</span>
+      <span class="text-[11px] font-medium mt-1 text-gold-200">Case du jour</span>
+    </button>
+
+    <button id="navCustomizeBtn" type="button" class="flex-1 flex flex-col items-center justify-center py-1.5 px-2 rounded-xl text-cream-50 hover:bg-white/10 transition active:scale-95">
+      <span class="text-base leading-none">✍️</span>
+      <span class="text-[11px] font-medium mt-1">Éditer (PIN)</span>
+    </button>
+
+    <button id="navResetBtn" type="button" class="flex-1 flex flex-col items-center justify-center py-1.5 px-2 rounded-xl text-cream-50 hover:bg-white/10 transition active:scale-95">
+      <span class="text-base leading-none">🔄</span>
+      <span class="text-[11px] font-medium mt-1 text-cream-100/80">Réinitialiser</span>
+    </button>
+  </nav>
+
+  <!-- Toast / Message discret -->
+  <div id="toastBanner" role="status" aria-live="polite" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 -translate-y-3 transition-all duration-300 w-[calc(100%-2rem)] max-w-sm">
+    <div class="bg-pine-900/95 border border-gold-400/50 text-cream-50 text-xs sm:text-sm font-medium px-4 py-3 rounded-2xl shadow-xl flex items-center gap-2.5">
+      <span id="toastIcon" class="text-base">✨</span>
+      <span id="toastText">Message</span>
+    </div>
+  </div>
+
+  <!-- MODALE 1 : Lecture d'une case débloquée -->
+  <div id="doorModal" class="fixed inset-0 z-40 hidden items-end sm:items-center justify-center modal-backdrop p-0 sm:p-4">
+    <div class="w-full max-w-md bg-cream-50 text-pine-950 rounded-t-3xl sm:rounded-3xl shadow-2xl border border-gold-400/50 overflow-hidden max-h-[90dvh] flex flex-col">
+      <div class="relative bg-gradient-to-br from-crimson-700 via-crimson-800 to-pine-950 text-cream-50 px-6 pt-6 pb-7 text-center">
+        <button id="closeDoorModalBtn" type="button" aria-label="Fermer" class="absolute top-4 right-4 w-9 h-9 rounded-full bg-black/25 hover:bg-black/40 text-cream-50 flex items-center justify-center text-lg transition active:scale-90">
+          ✕
+        </button>
+
+        <div id="modalEmojiBadge" class="w-16 h-16 mx-auto rounded-2xl bg-cream-50/15 border border-gold-300/45 flex items-center justify-center text-3xl shadow-inner mb-3">
+          🎁
+        </div>
+
+        <p class="text-xs uppercase tracking-widest text-gold-200 font-semibold">
+          <span id="modalDayLabel">1er Décembre</span> • Calendrier de l'Avent
+        </p>
+        <h2 id="modalTitle" class="font-serif text-2xl font-bold mt-1 leading-snug text-white">
+          Titre de la surprise
+        </h2>
+      </div>
+
+      <div class="p-6 overflow-y-auto space-y-4">
+        <div class="bg-cream-100 border border-gold-400/35 rounded-2xl p-4">
+          <p class="text-[11px] uppercase tracking-wider font-semibold text-crimson-700 mb-1">
+            Le petit mot & l'attention
+          </p>
+          <p id="modalNote" class="text-sm sm:text-base text-pine-900 leading-relaxed italic font-serif whitespace-pre-line">
+            Détails...
+          </p>
+        </div>
+
+        <div class="flex items-center justify-between gap-2 text-xs text-pine-800/80 px-1">
+          <span>Moment : <strong id="modalCategory" class="text-pine-950">Matin</strong></span>
+          <span id="modalDoneBadge" class="hidden px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 font-semibold border border-emerald-300">
+            ✓ Moment vécu
+          </span>
+        </div>
+
+        <button id="toggleDoneBtn" type="button" class="w-full py-3.5 px-4 rounded-2xl font-semibold text-sm flex items-center justify-center gap-2 transition active:scale-[0.98] shadow-md">
+          <span id="toggleDoneIcon">🤍</span>
+          <span id="toggleDoneLabel">Marquer comme fait / utilisé</span>
+        </button>
+
+        <button id="editThisDoorBtn" type="button" class="w-full py-2.5 px-4 rounded-2xl font-medium text-xs sm:text-sm bg-pine-900/10 hover:bg-pine-900/15 text-pine-900 border border-pine-900/15 flex items-center justify-center gap-2 transition active:scale-[0.98]">
+          <span>✏️</span>
+          <span>Modifier cette case (Mode Créateur)</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODALE 2 : Authentification PIN Mode Créateur -->
+  <div id="pinAuthModal" class="fixed inset-0 z-40 hidden items-end sm:items-center justify-center modal-backdrop p-0 sm:p-4">
+    <div class="w-full max-w-sm bg-pine-950 text-cream-50 rounded-t-3xl sm:rounded-3xl shadow-2xl border border-gold-400/45 p-6 space-y-4">
+      <div class="flex items-center justify-between">
+        <div>
+          <span class="text-[11px] uppercase tracking-wider text-gold-300 font-semibold">Accès réservé</span>
+          <h2 class="font-serif text-xl font-bold text-cream-50">Code PIN Créateur</h2>
+        </div>
+        <button id="closePinAuthBtn" type="button" aria-label="Fermer" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-sm">
+          ✕
+        </button>
+      </div>
+
+      <p class="text-xs text-cream-100/75 leading-relaxed">
+        Entre le code PIN pour modifier les textes, prévisualiser toutes les cases ou réinitialiser. (Code par défaut : <strong class="text-gold-200">1224</strong>)
+      </p>
+
+      <form id="pinAuthForm" class="space-y-3">
+        <input id="pinAuthInput" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="8" required placeholder="Code PIN" class="w-full text-center tracking-[0.35em] text-lg font-bold px-4 py-3 rounded-xl bg-pine-900 border border-gold-400/35 text-cream-50 focus:outline-none focus:border-gold-300" />
+        <button type="submit" class="w-full py-3 rounded-xl bg-gradient-to-r from-gold-400 to-gold-500 hover:from-gold-300 hover:to-gold-400 text-pine-950 font-bold text-sm shadow transition active:scale-[0.98]">
+          Déverrouiller le Mode Créateur
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODALE 3 : Changer le code PIN -->
+  <div id="changePinModal" class="fixed inset-0 z-40 hidden items-end sm:items-center justify-center modal-backdrop p-0 sm:p-4">
+    <div class="w-full max-w-sm bg-pine-950 text-cream-50 rounded-t-3xl sm:rounded-3xl shadow-2xl border border-gold-400/45 p-6 space-y-4">
+      <div class="flex items-center justify-between">
+        <h2 class="font-serif text-xl font-bold text-gold-200">Changer le code PIN</h2>
+        <button id="closeChangePinBtn" type="button" aria-label="Fermer" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-sm">
+          ✕
+        </button>
+      </div>
+
+      <form id="changePinForm" class="space-y-3">
+        <div>
+          <label for="newPinInput" class="block text-xs text-cream-100/80 mb-1">Nouveau code PIN (4 à 8 chiffres)</label>
+          <input id="newPinInput" type="password" inputmode="numeric" pattern="[0-9]{4,8}" minlength="4" maxlength="8" required placeholder="Ex: 2512" class="w-full text-center tracking-[0.3em] text-lg font-bold px-4 py-2.5 rounded-xl bg-pine-900 border border-gold-400/35 text-cream-50 focus:outline-none focus:border-gold-300" />
+        </div>
+        <button type="submit" class="w-full py-3 rounded-xl bg-gold-400 hover:bg-gold-300 text-pine-950 font-bold text-sm transition active:scale-[0.98]">
+          Enregistrer le nouveau PIN
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODALE 4 : Éditeur des 24 cases -->
+  <div id="editorModal" class="fixed inset-0 z-40 hidden items-end sm:items-center justify-center modal-backdrop p-0 sm:p-4">
+    <div class="w-full max-w-lg bg-pine-950 text-cream-50 rounded-t-3xl sm:rounded-3xl shadow-2xl border border-gold-400/40 overflow-hidden max-h-[92dvh] flex flex-col">
+      <div class="px-5 py-4 bg-pine-900 border-b border-white/10 flex items-center justify-between">
+        <div>
+          <h2 class="font-serif text-xl font-semibold text-gold-200">Éditer les 24 cases</h2>
+          <p class="text-xs text-cream-100/70">Personnalise chaque attention à votre rythme.</p>
+        </div>
+        <button id="closeEditorModalBtn" type="button" aria-label="Fermer l'éditeur" class="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-base transition">
+          ✕
+        </button>
+      </div>
+
+      <div class="px-5 pt-3 pb-2 bg-pine-950/60 border-b border-white/10">
+        <label class="block text-[11px] uppercase tracking-wider text-gold-200/80 font-semibold mb-2">
+          Jour (1 à 24 décembre)
+        </label>
+        <div id="editorDayPills" class="flex gap-1.5 overflow-x-auto no-scrollbar pb-1">
+          <!-- Boutons 1 à 24 -->
+        </div>
+      </div>
+
+      <form id="doorEditorForm" class="p-5 overflow-y-auto space-y-4">
+        <div class="grid grid-cols-4 gap-3">
+          <div class="col-span-1">
+            <label for="editEmoji" class="block text-xs font-medium text-cream-100/85 mb-1">Icône</label>
+            <input id="editEmoji" type="text" maxlength="8" required class="w-full text-center text-xl px-2 py-2.5 rounded-xl bg-pine-900 border border-gold-400/30 text-cream-50 focus:outline-none focus:border-gold-300" />
+          </div>
+          <div class="col-span-3">
+            <label for="editCategory" class="block text-xs font-medium text-cream-100/85 mb-1">Créneau / Ambiance</label>
+            <input id="editCategory" type="text" maxlength="40" required class="w-full px-3.5 py-2.5 rounded-xl bg-pine-900 border border-gold-400/30 text-sm text-cream-50 focus:outline-none focus:border-gold-300" />
+          </div>
+        </div>
+
+        <div>
+          <label for="editTitle" class="block text-xs font-medium text-cream-100/85 mb-1">Titre de la case</label>
+          <input id="editTitle" type="text" maxlength="80" required class="w-full px-3.5 py-2.5 rounded-xl bg-pine-900 border border-gold-400/30 text-sm text-cream-50 focus:outline-none focus:border-gold-300" />
+        </div>
+
+        <div>
+          <label for="editNote" class="block text-xs font-medium text-cream-100/85 mb-1">Description / petit mot</label>
+          <textarea id="editNote" rows="4" maxlength="500" required class="w-full px-3.5 py-2.5 rounded-xl bg-pine-900 border border-gold-400/30 text-sm text-cream-50 focus:outline-none focus:border-gold-300 leading-relaxed"></textarea>
+        </div>
+
+        <div class="pt-2 flex flex-col sm:flex-row gap-2.5">
+          <button type="submit" class="flex-1 py-3 px-4 rounded-xl bg-gradient-to-r from-gold-400 to-gold-500 hover:from-gold-300 hover:to-gold-400 text-pine-950 font-bold text-sm shadow-lg transition active:scale-[0.98]">
+            Enregistrer cette case
+          </button>
+          <button id="restoreSingleDefaultBtn" type="button" class="py-3 px-3.5 rounded-xl bg-white/10 hover:bg-white/15 text-cream-100 text-xs font-medium transition active:scale-[0.98]">
+            Texte par défaut
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODALE 5 : Installer sur smartphone -->
+  <div id="installModal" class="fixed inset-0 z-40 hidden items-end sm:items-center justify-center modal-backdrop p-0 sm:p-4">
+    <div class="w-full max-w-md bg-cream-50 text-pine-950 rounded-t-3xl sm:rounded-3xl shadow-2xl border border-gold-400/50 overflow-hidden p-6 space-y-4">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <span class="inline-block text-xs font-semibold uppercase tracking-wider text-crimson-700">Écran d'accueil</span>
+          <h2 class="font-serif text-xl font-bold text-pine-950 mt-0.5">Installer sur mobile</h2>
+        </div>
+        <button id="closeInstallModalBtn" type="button" aria-label="Fermer" class="w-8 h-8 rounded-full bg-pine-900/10 hover:bg-pine-900/20 flex items-center justify-center text-sm font-bold">
+          ✕
+        </button>
+      </div>
+
+      <p class="text-sm text-pine-900/85 leading-relaxed">
+        Une fois la page ouverte sur le téléphone de ta compagne, elle peut l'ajouter sur son écran d'accueil :
+      </p>
+
+      <div class="space-y-3 text-xs sm:text-sm">
+        <div class="p-3.5 rounded-2xl bg-cream-100 border border-gold-400/35">
+          <p class="font-bold text-pine-950 mb-1">🍎 iPhone (Safari)</p>
+          <p class="text-pine-900/80">Appuie sur <strong>Partager</strong> (carré avec flèche vers le haut), puis sélectionne <strong>« Sur l'écran d'accueil »</strong>.</p>
+        </div>
+
+        <div class="p-3.5 rounded-2xl bg-cream-100 border border-gold-400/35">
+          <p class="font-bold text-pine-950 mb-1">🤖 Android (Chrome)</p>
+          <p class="text-pine-900/80">Appuie sur les <strong>trois points ⋮</strong> en haut à droite, puis choisis <strong>« Ajouter à l'écran d'accueil »</strong> ou <strong>« Installer l'application »</strong>.</p>
+        </div>
+      </div>
+
+      <button id="gotItInstallBtn" type="button" class="w-full py-3 rounded-xl bg-pine-900 text-cream-50 font-semibold text-sm hover:bg-pine-800 transition active:scale-[0.98]">
+        Compris
+      </button>
+    </div>
+  </div>
+
+  <!-- MODALE 6 : Réinitialisation -->
+  <div id="resetModal" class="fixed inset-0 z-40 hidden items-end sm:items-center justify-center modal-backdrop p-0 sm:p-4">
+    <div class="w-full max-w-sm bg-cream-50 text-pine-950 rounded-t-3xl sm:rounded-3xl shadow-2xl border border-gold-400/50 p-6 space-y-4">
+      <h2 class="font-serif text-xl font-bold text-pine-950">Réinitialiser le calendrier</h2>
+      <p class="text-sm text-pine-900/80 leading-relaxed">
+        Choisis ce que tu souhaites remettre à zéro :
+      </p>
+      <div class="space-y-2 pt-1">
+        <button id="resetProgressOnlyBtn" type="button" class="w-full py-3 px-4 rounded-xl bg-pine-900 hover:bg-pine-800 text-cream-50 font-semibold text-sm transition active:scale-[0.98]">
+          Refermer les cases & effacer « vécu »
+        </button>
+        <button id="resetEverythingBtn" type="button" class="w-full py-3 px-4 rounded-xl bg-crimson-700 hover:bg-crimson-800 text-white font-semibold text-sm transition active:scale-[0.98]">
+          Tout réinitialiser (24 cases personnalisées)
+        </button>
+        <button id="cancelResetBtn" type="button" class="w-full py-2.5 px-4 rounded-xl bg-pine-900/10 hover:bg-pine-900/15 text-pine-900 font-medium text-xs transition">
+          Annuler
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // Clés uniques de stockage local pour éviter tout conflit ou déclaration doublonnée
+      const STORAGE_DOORS_KEY = 'avent_horaires_decalles_doors_v3';
+      const STORAGE_STATE_KEY = 'avent_horaires_decalles_state_v3';
+      const DEFAULT_PIN = '1224';
+
+      // 24 cases personnalisées issues de l'export JSON utilisateur
+      const DEFAULT_DOORS = [
+        {
+          day: 1,
+          emoji: '💌',
+          category: 'Matin',
+          title: 'Mot du matin',
+          note: "Première case de ton calendrier ma poups 😘 je te souhaite une excellente journée, profite pour te reposer. Je t'aime de tout mon cœur. ❤️"
+        },
+        {
+          day: 2,
+          emoji: '🥐',
+          category: 'Coup de boost',
+          title: 'Coup de pouce du mercredi',
+          note: "Passe une belle jour mon amour, voilà un petit jus d'orange pressées fait avec amour. J'espère qu'il t'aidera à passer une belle journée 😘"
+        },
+        {
+          day: 3,
+          emoji: '💆‍♀',
+          category: 'Fin de journée',
+          title: '15 minutes nuque/épaules',
+          note: 'Massage ciblé en rentrant une fois couchée au lit'
+        },
+        {
+          day: 4,
+          emoji: '💆‍♀️',
+          category: 'Fin de journée',
+          title: 'Programme TV pour ce soir',
+          note: 'Une fois que les enfants seront au lit, voici ton petit programme de la soirée. À 21h10 sur TF1 je te propose de regarder "duos mystères" une émission que tu devrais bien aimer. 🤗❤️'
+        },
+        {
+          day: 5,
+          emoji: '🤗',
+          category: 'Soirée calme',
+          title: 'Câlin sans écran',
+          note: '15 minutes allongés ensemble le soir, sans téléphone.'
+        },
+        {
+          day: 6,
+          emoji: '☕',
+          category: 'Petit thé ou vin chaud',
+          title: 'Boisson réconfortante du dimanche soir',
+          note: 'Petite boisson réconfortante le soir tout les deux'
+        },
+        {
+          day: 7,
+          emoji: '🧹',
+          category: 'Lundi tranquilou',
+          title: 'Zéro vaisselle / zéro rangement',
+          note: 'Repose toi et profite de ta journée. 🤗❤️'
+        },
+        {
+          day: 8,
+          emoji: '✨',
+          category: 'Matin • Avant 9h30',
+          title: 'détails que j’aime chez toi',
+          note: "Tu es magnifique, d'une gentillesse infinie, tu te donnes corps et âme pour tout gérer dans notre famille, et pour rien au monde je ne voudrais te perdre. Belle journée ma poups 😘🤗❤️"
+        },
+        {
+          day: 9,
+          emoji: '🍰',
+          category: 'Retour du soir',
+          title: 'Pause sucrée',
+          note: "Mercredi 9, tu redémarre ta semaine donc lorsque tu rentreras, une petite surprise t'attendra comme dessert 😋❤️"
+        },
+        {
+          day: 10,
+          emoji: '💪',
+          category: 'Matin • Journée chargée',
+          title: 'Mot d’encouragement',
+          note: 'Je te souhaite une excellente journée ma poups. Plein de courage 💪🏻 vivement ce soir 🤗😘'
+        },
+        {
+          day: 11,
+          emoji: '🎬',
+          category: 'Soirée maison',
+          title: 'Soirée plaid et série',
+          note: "Tu choisis un petit film qu'on peut regarder tout les deux sous la couette 🤗😘❤️"
+        },
+        {
+          day: 12,
+          emoji: '📸',
+          category: 'Complicité',
+          title: 'Souvenir à deux',
+          note: "Je n'ai pas un souvenir bien précis. Mais quand je regarde en arrière je trouve qu'on peut être fier du chemin que nous avons déjà parcouru ! 2014 notre rencontre. 2016 l'achat de la maison. 2018 Louis. 2020 Nina! Est ce qu'on à pas une belle vie?? Vivement la suite. Je t'aime mon amour ! 🤗❤️"
+        },
+        {
+          day: 13,
+          emoji: '🍽️',
+          category: 'Bon flexible',
+          title: 'Bon resto « quand ça nous arrange »',
+          note: 'Bon pour un restaurant ou brunch à caler quand vos plannings s’alignent.'
+        },
+        {
+          day: 14,
+          emoji: '🎶',
+          category: 'Matin • Trajet',
+          title: 'Playlist du matin (notre) anniversaire',
+          note: "Ce matin est un jour particulier. Ça fait exactement 12ans qu'on s'est rencontrés. Demande à Google de jouer le morceau Libération de Harold van lennep. Je suis sur que ça va te mettre de bonne humeur.❤️❤️"
+        },
+        {
+          day: 15,
+          emoji: '🌟',
+          category: 'Matin • Bien démarrer',
+          title: 'Petit mot « tu gères »',
+          note: 'Un petit mot pour te dire que "tu gères". Je ne te le dis pas assez mais tu es la meilleure maman et femme 🤗❤️'
+        },
+        {
+          day: 16,
+          emoji: '🦶',
+          category: 'Soir • Sans montre',
+          title: 'Massage des pieds ou du dos',
+          note: 'Ce soir, je suis la pour te relaxer. Un petit massage des pieds, du dos. Dis moi ce qui te ferais plaisir ❤️'
+        },
+        {
+          day: 17,
+          emoji: '🧀',
+          category: 'Retour du boulot',
+          title: 'Apéro ou dîner sans cuisine',
+          note: "Ce soir c'est toi qui décide de ce qu'on mange. Apéro ou autre chose. Dis moi ce qui te ferais plaisir ❤️"
+        },
+        {
+          day: 18,
+          emoji: '🎟️',
+          category: 'Bon relais',
+          title: 'Joker pause',
+          note: 'Tu as un Bon que tu peux me donner quand tu veux que je prenne le relais sur une tâche ou un truc que tu ne veux pas faire.'
+        },
+        {
+          day: 19,
+          emoji: '🍫',
+          category: 'Samedi • Retour 18h30',
+          title: 'Douceur du samedi soir',
+          note: 'Tu trouveras une petite surprise dans ta table de nuit. ❤️'
+        },
+        {
+          day: 20,
+          emoji: '☀️',
+          category: 'Dimanche matin',
+          title: 'Début de journée câlin',
+          note: 'Avec les enfants, nous allons te faire un énorme calin pour te donner plein de force pour ta journée 🤗❤️'
+        },
+        {
+          day: 21,
+          emoji: '🛁',
+          category: 'Soirée détente',
+          title: 'Soirée cocooning',
+          note: 'Bain ou douche chaude, vêtements confortables et soirée calme à la maison.'
+        },
+        {
+          day: 22,
+          emoji: '🤝',
+          category: 'Bon flexible',
+          title: 'Bon moment à deux',
+          note: 'Bon pour une activité calme à la maison ou une sortie à programmer selon vos horaires.'
+        },
+        {
+          day: 23,
+          emoji: '🎄',
+          category: 'Matin • Veille de fêtes',
+          title: 'Mot de fin d’Avent',
+          note: "Coucou ma poups. Je te souhaite plein de courage pour entamer cette grosse journée. 🤗❤️\nVivement ce soir pour te revoir! Je t'aime plus que tout !!! ❤️❤️❤️"
+        },
+        {
+          day: 24,
+          emoji: '🥂',
+          category: '24 Décembre',
+          title: 'Bilan doux de l’année',
+          note: "Dernier jour de ce calendrier. \nJ'espère que celui ci t'aura fait plaisir. \nEn tout cas merci d'être toi! J'ai de la chance de t'avoir comme femme et les enfants on de la chance de t'avoir comme maman. Tu peux être fière de la femme que tu es. Je t'aime plus que tout au monde!! Vite ce soir pour fêter Noël avec toi 🤗❤"
+        }
+      ];
+
+      let doorsData = [];
+      let appState = {
+        openedDays: [1],
+        doneDays: [],
+        creatorUnlocked: false,
+        previewAllUnlocked: false,
+        creatorPin: DEFAULT_PIN
+      };
+
+      let activeDoorDay = null;
+      let editingDay = 1;
+      let pendingActionAfterPin = null;
+      let toastTimer = null;
+
+      // Éléments DOM
+      const calendarGrid = document.getElementById('calendarGrid');
+      const openedCountText = document.getElementById('openedCountText');
+      const doneCountText = document.getElementById('doneCountText');
+      const progressBarFill = document.getElementById('progressBarFill');
+      const dateLockSummary = document.getElementById('dateLockSummary');
+
+      // Mode Créateur & PIN
+      const openCreatorAuthBtn = document.getElementById('openCreatorAuthBtn');
+      const creatorBadgeDot = document.getElementById('creatorBadgeDot');
+      const creatorBadgeLabel = document.getElementById('creatorBadgeLabel');
+      const creatorControlsPanel = document.getElementById('creatorControlsPanel');
+      const lockCreatorBtn = document.getElementById('lockCreatorBtn');
+      const togglePreviewAllBtn = document.getElementById('togglePreviewAllBtn');
+      const previewAllLabel = document.getElementById('previewAllLabel');
+      const openPinSettingsBtn = document.getElementById('openPinSettingsBtn');
+      const exportJsonBtn = document.getElementById('exportJsonBtn');
+      const importJsonInput = document.getElementById('importJsonInput');
+
+      // Modale PIN Auth
+      const pinAuthModal = document.getElementById('pinAuthModal');
+      const closePinAuthBtn = document.getElementById('closePinAuthBtn');
+      const pinAuthForm = document.getElementById('pinAuthForm');
+      const pinAuthInput = document.getElementById('pinAuthInput');
+
+      // Modale Changer PIN
+      const changePinModal = document.getElementById('changePinModal');
+      const closeChangePinBtn = document.getElementById('closeChangePinBtn');
+      const changePinForm = document.getElementById('changePinForm');
+      const newPinInput = document.getElementById('newPinInput');
+
+      // Modale Case
+      const doorModal = document.getElementById('doorModal');
+      const closeDoorModalBtn = document.getElementById('closeDoorModalBtn');
+      const modalEmojiBadge = document.getElementById('modalEmojiBadge');
+      const modalDayLabel = document.getElementById('modalDayLabel');
+      const modalTitle = document.getElementById('modalTitle');
+      const modalNote = document.getElementById('modalNote');
+      const modalCategory = document.getElementById('modalCategory');
+      const modalDoneBadge = document.getElementById('modalDoneBadge');
+      const toggleDoneBtn = document.getElementById('toggleDoneBtn');
+      const toggleDoneIcon = document.getElementById('toggleDoneIcon');
+      const toggleDoneLabel = document.getElementById('toggleDoneLabel');
+      const editThisDoorBtn = document.getElementById('editThisDoorBtn');
+
+      // Modale Éditeur
+      const editorModal = document.getElementById('editorModal');
+      const closeEditorModalBtn = document.getElementById('closeEditorModalBtn');
+      const editorDayPills = document.getElementById('editorDayPills');
+      const doorEditorForm = document.getElementById('doorEditorForm');
+      const editEmoji = document.getElementById('editEmoji');
+      const editCategory = document.getElementById('editCategory');
+      const editTitle = document.getElementById('editTitle');
+      const editNote = document.getElementById('editNote');
+      const restoreSingleDefaultBtn = document.getElementById('restoreSingleDefaultBtn');
+
+      // Modale Installation & Réinitialisation
+      const installModal = document.getElementById('installModal');
+      const openInstallGuideBtn = document.getElementById('openInstallGuideBtn');
+      const closeInstallModalBtn = document.getElementById('closeInstallModalBtn');
+      const gotItInstallBtn = document.getElementById('gotItInstallBtn');
+
+      const resetModal = document.getElementById('resetModal');
+      const navTodayBtn = document.getElementById('navTodayBtn');
+      const navCustomizeBtn = document.getElementById('navCustomizeBtn');
+      const navResetBtn = document.getElementById('navResetBtn');
+      const resetProgressOnlyBtn = document.getElementById('resetProgressOnlyBtn');
+      const resetEverythingBtn = document.getElementById('resetEverythingBtn');
+      const cancelResetBtn = document.getElementById('cancelResetBtn');
+
+      // Toast
+      const toastBanner = document.getElementById('toastBanner');
+      const toastIcon = document.getElementById('toastIcon');
+      const toastText = document.getElementById('toastText');
+
+      function showToast(message, icon = '✨') {
+        try {
+          toastIcon.textContent = icon;
+          toastText.textContent = message;
+          toastBanner.classList.remove('opacity-0', '-translate-y-3', 'pointer-events-none');
+          toastBanner.classList.add('opacity-100', 'translate-y-0');
+
+          if (toastTimer) clearTimeout(toastTimer);
+          toastTimer = setTimeout(() => {
+            toastBanner.classList.remove('opacity-100', 'translate-y-0');
+            toastBanner.classList.add('opacity-0', '-translate-y-3', 'pointer-events-none');
+          }, 2700);
+        } catch (err) {
+          console.error('Erreur toast:', err);
+        }
+      }
+
+      function getFreshDefaultDoors() {
+        return DEFAULT_DOORS.map((d) => ({ ...d }));
+      }
+
+      function getFreshDefaultState() {
+        return {
+          openedDays: [1],
+          doneDays: [],
+          creatorUnlocked: false,
+          previewAllUnlocked: false,
+          creatorPin: DEFAULT_PIN
+        };
+      }
+
+      function loadStorage() {
+        try {
+          const rawDoors = localStorage.getItem(STORAGE_DOORS_KEY);
+          if (rawDoors) {
+            const parsedDoors = JSON.parse(rawDoors);
+            if (Array.isArray(parsedDoors) && parsedDoors.length === 24) {
+              doorsData = parsedDoors.map((item, idx) => ({
+                day: idx + 1,
+                emoji: String(item.emoji || DEFAULT_DOORS[idx].emoji),
+                category: String(item.category || DEFAULT_DOORS[idx].category),
+                title: String(item.title || DEFAULT_DOORS[idx].title),
+                note: String(item.note !== undefined ? item.note : DEFAULT_DOORS[idx].note)
+              }));
+            } else {
+              doorsData = getFreshDefaultDoors();
+            }
+          } else {
+            doorsData = getFreshDefaultDoors();
+          }
+
+          const rawState = localStorage.getItem(STORAGE_STATE_KEY);
+          if (rawState) {
+            const parsedState = JSON.parse(rawState);
+            const defaults = getFreshDefaultState();
+            appState = {
+              openedDays: Array.isArray(parsedState.openedDays)
+                ? parsedState.openedDays.filter((n) => typeof n === 'number' && n >= 1 && n <= 24)
+                : defaults.openedDays,
+              doneDays: Array.isArray(parsedState.doneDays)
+                ? parsedState.doneDays.filter((n) => typeof n === 'number' && n >= 1 && n <= 24)
+                : defaults.doneDays,
+              creatorUnlocked: Boolean(parsedState.creatorUnlocked),
+              previewAllUnlocked: Boolean(parsedState.previewAllUnlocked),
+              creatorPin: typeof parsedState.creatorPin === 'string' && /^\d{4,8}$/.test(parsedState.creatorPin)
+                ? parsedState.creatorPin
+                : DEFAULT_PIN
+            };
+          } else {
+            appState = getFreshDefaultState();
+          }
+        } catch (err) {
+          console.error('Erreur lecture localStorage:', err);
+          doorsData = getFreshDefaultDoors();
+          appState = getFreshDefaultState();
+        }
+      }
+
+      function saveStorage() {
+        try {
+          localStorage.setItem(STORAGE_DOORS_KEY, JSON.stringify(doorsData));
+          localStorage.setItem(STORAGE_STATE_KEY, JSON.stringify(appState));
+        } catch (err) {
+          console.error('Erreur sauvegarde localStorage:', err);
+          showToast('Erreur de sauvegarde locale', '⚠️');
+        }
+      }
+
+      /**
+       * Retourne le jour maximal débloqué selon la date courante en décembre (0 si hors décembre).
+       */
+      function getUnlockedDayByDate() {
+        const now = new Date();
+        if (now.getMonth() === 11) {
+          return Math.min(24, Math.max(1, now.getDate()));
+        }
+        return 0;
+      }
+
+      /**
+       * Indique si une case (1..24) peut être ouverte.
+       */
+      function canOpenDoor(day) {
+        if (appState.creatorUnlocked && appState.previewAllUnlocked) {
+          return true;
+        }
+        return day <= getUnlockedDayByDate();
+      }
+
+      function formatDayLabel(day) {
+        return day === 1 ? '1er Décembre' : `${day} Décembre`;
+      }
+
+      function updateCreatorAndStatsUI() {
+        const openedCount = appState.openedDays.length;
+        const doneCount = appState.doneDays.length;
+        const pct = Math.round((openedCount / 24) * 100);
+
+        openedCountText.textContent = `${openedCount} / 24`;
+        doneCountText.textContent = `${doneCount}`;
+        progressBarFill.style.width = `${pct}%`;
+
+        const unlockedMax = getUnlockedDayByDate();
+        if (appState.creatorUnlocked && appState.previewAllUnlocked) {
+          dateLockSummary.textContent = 'Aperçu créateur : toutes les cases accessibles';
+        } else if (unlockedMax > 0) {
+          dateLockSummary.textContent = `Cases débloquées : 1 à ${unlockedMax} décembre`;
+        } else {
+          dateLockSummary.textContent = 'Verrouillage actif : ouverture à partir du 1er décembre';
+        }
+
+        if (appState.creatorUnlocked) {
+          creatorBadgeDot.className = 'w-2 h-2 rounded-full bg-emerald-400';
+          creatorBadgeLabel.textContent = 'Créateur déverrouillé';
+          creatorControlsPanel.classList.remove('hidden');
+          previewAllLabel.textContent = appState.previewAllUnlocked
+            ? 'Tout prévisualiser : Activé'
+            : 'Tout prévisualiser : Désactivé';
+        } else {
+          appState.previewAllUnlocked = false;
+          creatorBadgeDot.className = 'w-2 h-2 rounded-full bg-amber-400';
+          creatorBadgeLabel.textContent = 'Mode Créateur (PIN)';
+          creatorControlsPanel.classList.add('hidden');
+        }
+      }
+
+      /**
+       * Rendu de la grille des 24 cases.
+       * Pour les cases verrouillées, le contenu futur (titre/description) n'est jamais affiché.
+       */
+      function renderGrid() {
+        try {
+          calendarGrid.innerHTML = '';
+          updateCreatorAndStatsUI();
+
+          doorsData.forEach((door) => {
+            const unlocked = canOpenDoor(door.day);
+            const isOpened = unlocked && appState.openedDays.includes(door.day);
+            const isDone = unlocked && appState.doneDays.includes(door.day);
+
+            const card = document.createElement('button');
+            card.type = 'button';
+            card.setAttribute(
+              'aria-label',
+              unlocked ? `Case ${door.day} débloquée` : `Case ${door.day} verrouillée`
+            );
+
+            let classes = 'door-card p-3 sm:p-3.5 min-h-[104px] sm:min-h-[112px] flex flex-col justify-between text-left ';
+            if (!unlocked) {
+              classes += 'door-closed door-locked-future';
+            } else if (isDone) {
+              classes += 'door-done';
+            } else if (isOpened) {
+              classes += 'door-open';
+            } else {
+              classes += 'door-closed';
+            }
+            card.className = classes;
+
+            const topRow = document.createElement('div');
+            topRow.className = 'w-full flex items-center justify-between gap-1';
+
+            const numSpan = document.createElement('span');
+            numSpan.className = unlocked && (isOpened || isDone)
+              ? 'font-serif font-bold text-lg sm:text-xl text-crimson-700 leading-none'
+              : 'font-serif font-bold text-lg sm:text-xl text-gold-200 leading-none drop-shadow';
+            numSpan.textContent = String(door.day);
+
+            const statusSpan = document.createElement('span');
+            if (!unlocked) {
+              statusSpan.className = 'text-xs sm:text-sm leading-none';
+              statusSpan.textContent = '🔒';
+            } else if (isDone) {
+              statusSpan.className = 'w-5 h-5 rounded-full bg-pine-800 text-cream-50 text-[11px] font-bold flex items-center justify-center';
+              statusSpan.textContent = '✓';
+            } else if (isOpened) {
+              statusSpan.className = 'text-lg leading-none';
+              statusSpan.textContent = door.emoji;
+            } else {
+              statusSpan.className = 'text-gold-300/90 text-xs twinkle';
+              statusSpan.textContent = '✦';
+            }
+
+            topRow.appendChild(numSpan);
+            topRow.appendChild(statusSpan);
+
+            const bottomDiv = document.createElement('div');
+            bottomDiv.className = 'mt-2';
+
+            if (!unlocked) {
+              const lockTitle = document.createElement('p');
+              lockTitle.className = 'text-[11px] font-medium text-cream-100/80 leading-tight';
+              lockTitle.textContent = `${door.day} décembre`;
+
+              const lockSub = document.createElement('p');
+              lockSub.className = 'text-[10px] text-gold-200/70 mt-0.5';
+              lockSub.textContent = 'Verrouillée';
+
+              bottomDiv.appendChild(lockTitle);
+              bottomDiv.appendChild(lockSub);
+            } else if (isOpened || isDone) {
+              const titleP = document.createElement('p');
+              titleP.className = 'text-xs font-semibold text-pine-950 line-clamp-2 leading-snug';
+              titleP.textContent = door.title;
+
+              const subP = document.createElement('p');
+              subP.className = isDone
+                ? 'text-[10px] font-medium text-pine-800 mt-1'
+                : 'text-[10px] font-medium text-crimson-700 mt-1';
+              subP.textContent = isDone ? 'Moment vécu' : 'Ouvrir';
+
+              bottomDiv.appendChild(titleP);
+              bottomDiv.appendChild(subP);
+            } else {
+              const openLabel = document.createElement('p');
+              openLabel.className = 'text-[11px] font-semibold text-cream-50 leading-tight';
+              openLabel.textContent = 'Découvrir';
+
+              const openSub = document.createElement('p');
+              openSub.className = 'text-[10px] text-gold-200/80 mt-0.5';
+              openSub.textContent = 'Case débloquée';
+
+              bottomDiv.appendChild(openLabel);
+              bottomDiv.appendChild(openSub);
+            }
+
+            card.appendChild(topRow);
+            card.appendChild(bottomDiv);
+
+            card.addEventListener('click', () => handleDoorPress(door.day));
+            calendarGrid.appendChild(card);
+          });
+        } catch (err) {
+          console.error('Erreur rendu grille:', err);
+          showToast('Erreur d’affichage de la grille', '⚠️');
+        }
+      }
+
+      function handleDoorPress(day) {
+        const door = doorsData.find((d) => d.day === day);
+        if (!door) return;
+
+        if (!canOpenDoor(day)) {
+          showToast(`Case ${day} verrouillée jusqu'au ${formatDayLabel(day)}.`, '🔒');
+          return;
+        }
+
+        if (!appState.openedDays.includes(day)) {
+          appState.openedDays.push(day);
+          saveStorage();
+          renderGrid();
+        }
+
+        openDoorModal(day);
+      }
+
+      function openDoorModal(day) {
+        const door = doorsData.find((d) => d.day === day);
+        if (!door) return;
+
+        activeDoorDay = day;
+        modalEmojiBadge.textContent = door.emoji;
+        modalDayLabel.textContent = formatDayLabel(day);
+        modalTitle.textContent = door.title;
+        modalNote.textContent = `« ${door.note} »`;
+        modalCategory.textContent = door.category;
+
+        refreshDoorDoneUI();
+        doorModal.classList.remove('hidden');
+        doorModal.classList.add('flex');
+      }
+
+      function refreshDoorDoneUI() {
+        if (activeDoorDay === null) return;
+        const done = appState.doneDays.includes(activeDoorDay);
+        if (done) {
+          modalDoneBadge.classList.remove('hidden');
+          toggleDoneBtn.className = 'w-full py-3.5 px-4 rounded-2xl font-semibold text-sm flex items-center justify-center gap-2 transition active:scale-[0.98] shadow-sm bg-emerald-700 hover:bg-emerald-800 text-white';
+          toggleDoneIcon.textContent = '💚';
+          toggleDoneLabel.textContent = 'Moment vécu (retirer la marque)';
+        } else {
+          modalDoneBadge.classList.add('hidden');
+          toggleDoneBtn.className = 'w-full py-3.5 px-4 rounded-2xl font-semibold text-sm flex items-center justify-center gap-2 transition active:scale-[0.98] shadow-md bg-gradient-to-r from-crimson-700 to-crimson-800 hover:from-crimson-600 hover:to-crimson-700 text-white';
+          toggleDoneIcon.textContent = '🤍';
+          toggleDoneLabel.textContent = 'Marquer comme fait / utilisé';
+        }
+      }
+
+      function closeDoorModal() {
+        doorModal.classList.add('hidden');
+        doorModal.classList.remove('flex');
+        activeDoorDay = null;
+      }
+
+      function handleToggleDone() {
+        if (activeDoorDay === null) return;
+        const idx = appState.doneDays.indexOf(activeDoorDay);
+        if (idx > -1) {
+          appState.doneDays.splice(idx, 1);
+          showToast(`Case ${activeDoorDay} : marque retirée`, '↩️');
+        } else {
+          appState.doneDays.push(activeDoorDay);
+          if (!appState.openedDays.includes(activeDoorDay)) {
+            appState.openedDays.push(activeDoorDay);
+          }
+          showToast(`Moment vécu enregistré (${formatDayLabel(activeDoorDay)})`, '💚');
+        }
+        saveStorage();
+        refreshDoorDoneUI();
+        renderGrid();
+      }
+
+      /**
+       * Demande le code PIN si le Mode Créateur n'est pas encore déverrouillé.
+       */
+      function requireCreatorPin(callback) {
+        if (appState.creatorUnlocked) {
+          callback();
+          return;
+        }
+        pendingActionAfterPin = callback;
+        pinAuthInput.value = '';
+        pinAuthModal.classList.remove('hidden');
+        pinAuthModal.classList.add('flex');
+        setTimeout(() => pinAuthInput.focus(), 60);
+      }
+
+      function closePinAuthModal() {
+        pinAuthModal.classList.add('hidden');
+        pinAuthModal.classList.remove('flex');
+        pendingActionAfterPin = null;
+      }
+
+      function handlePinAuthSubmit(e) {
+        e.preventDefault();
+        const entered = pinAuthInput.value.trim();
+        if (entered === appState.creatorPin) {
+          appState.creatorUnlocked = true;
+          saveStorage();
+          const cb = pendingActionAfterPin;
+          closePinAuthModal();
+          renderGrid();
+          showToast('Mode Créateur déverrouillé', '🔓');
+          if (typeof cb === 'function') cb();
+        } else {
+          showToast('Code PIN incorrect', '🔒');
+          pinAuthInput.value = '';
+          pinAuthInput.focus();
+        }
+      }
+
+      function openEditor(day = 1) {
+        editingDay = day;
+        renderEditorPills();
+        fillEditorForm(editingDay);
+        editorModal.classList.remove('hidden');
+        editorModal.classList.add('flex');
+      }
+
+      function closeEditor() {
+        editorModal.classList.add('hidden');
+        editorModal.classList.remove('flex');
+      }
+
+      function renderEditorPills() {
+        editorDayPills.innerHTML = '';
+        for (let d = 1; d <= 24; d++) {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.textContent = String(d);
+          b.className = d === editingDay
+            ? 'shrink-0 w-9 h-9 rounded-xl bg-gold-400 text-pine-950 font-bold text-xs shadow transition'
+            : 'shrink-0 w-9 h-9 rounded-xl bg-pine-900 hover:bg-pine-800 text-cream-100 border border-white/10 font-medium text-xs transition';
+          b.addEventListener('click', () => {
+            editingDay = d;
+            renderEditorPills();
+            fillEditorForm(d);
+          });
+          editorDayPills.appendChild(b);
+        }
+      }
+
+      function fillEditorForm(day) {
+        const door = doorsData.find((d) => d.day === day);
+        if (!door) return;
+        editEmoji.value = door.emoji;
+        editCategory.value = door.category;
+        editTitle.value = door.title;
+        editNote.value = door.note;
+      }
+
+      function handleEditorSave(e) {
+        e.preventDefault();
+        try {
+          const idx = doorsData.findIndex((d) => d.day === editingDay);
+          if (idx === -1) return;
+
+          doorsData[idx] = {
+            day: editingDay,
+            emoji: editEmoji.value.trim() || '🎁',
+            category: editCategory.value.trim() || 'Douceur',
+            title: editTitle.value.trim() || `Case ${editingDay}`,
+            note: editNote.value.trim() || 'Un petit moment pensé pour toi.'
+          };
+
+          saveStorage();
+          renderGrid();
+
+          if (activeDoorDay === editingDay) {
+            openDoorModal(editingDay);
+          }
+          showToast(`Case ${editingDay} enregistrée`, '✅');
+        } catch (err) {
+          console.error('Erreur sauvegarde édition:', err);
+          showToast('Impossible d’enregistrer la case', '⚠️');
+        }
+      }
+
+      function handleRestoreSingleDefault() {
+        const def = DEFAULT_DOORS.find((d) => d.day === editingDay);
+        if (!def) return;
+        editEmoji.value = def.emoji;
+        editCategory.value = def.category;
+        editTitle.value = def.title;
+        editNote.value = def.note;
+        showToast(`Case ${editingDay} réinitialisée`, '↩️');
+      }
+
+      /**
+       * Exporte les 24 cases et la progression dans un fichier JSON.
+       */
+      function handleExportJson() {
+        try {
+          const payload = {
+            version: 1,
+            exportedAt: new Date().toISOString(),
+            doors: doorsData,
+            openedDays: appState.openedDays,
+            doneDays: appState.doneDays
+          };
+          const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+          const url = URL.createObjectURL(blob);
+          const link = document.createElement('a');
+          link.href = url;
+          link.download = 'calendrier-avent-sauvegarde.json';
+          document.body.appendChild(link);
+          link.click();
+          document.body.removeChild(link);
+          URL.revokeObjectURL(url);
+          showToast('Export JSON téléchargé', '📤');
+        } catch (err) {
+          console.error('Erreur export JSON:', err);
+          showToast('Erreur lors de l’export JSON', '⚠️');
+        }
+      }
+
+      /**
+       * Importe un fichier JSON de sauvegarde.
+       */
+      function handleImportJson(e) {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          try {
+            const parsed = JSON.parse(String(ev.target.result || ''));
+            if (!Array.isArray(parsed.doors) || parsed.doors.length !== 24) {
+              showToast('Fichier JSON invalide (24 cases attendues)', '⚠️');
+              return;
+            }
+            doorsData = parsed.doors.map((item, index) => ({
+              day: index + 1,
+              emoji: String(item.emoji || '🎁'),
+              category: String(item.category || 'Douceur'),
+              title: String(item.title || `Case ${index + 1}`),
+              note: String(item.note || '')
+            }));
+            if (Array.isArray(parsed.openedDays)) {
+              appState.openedDays = parsed.openedDays.filter((n) => typeof n === 'number' && n >= 1 && n <= 24);
+            }
+            if (Array.isArray(parsed.doneDays)) {
+              appState.doneDays = parsed.doneDays.filter((n) => typeof n === 'number' && n >= 1 && n <= 24);
+            }
+            saveStorage();
+            renderGrid();
+            showToast('Sauvegarde JSON importée', '📥');
+          } catch (err) {
+            console.error('Erreur lecture JSON:', err);
+            showToast('Impossible de lire ce fichier JSON', '⚠️');
+          } finally {
+            importJsonInput.value = '';
+          }
+        };
+        reader.readAsText(file);
+      }
+
+      function createSnow() {
+        const layer = document.getElementById('snowLayer');
+        if (!layer) return;
+        for (let i = 0; i < 20; i++) {
+          const flake = document.createElement('span');
+          flake.className = 'snowflake';
+          flake.textContent = i % 3 === 0 ? '✦' : '•';
+          flake.style.left = `${Math.random() * 100}%`;
+          flake.style.fontSize = `${10 + Math.random() * 10}px`;
+          flake.style.animationDuration = `${9 + Math.random() * 11}s`;
+          flake.style.animationDelay = `-${Math.random() * 10}s`;
+          flake.style.setProperty('--drift', `${(Math.random() - 0.5) * 60}px`);
+          layer.appendChild(flake);
+        }
+      }
+
+      function bindEvents() {
+        openCreatorAuthBtn.addEventListener('click', () => {
+          if (appState.creatorUnlocked) {
+            showToast('Mode Créateur déjà déverrouillé', '🔓');
+            return;
+          }
+          requireCreatorPin(() => {});
+        });
+
+        closePinAuthBtn.addEventListener('click', closePinAuthModal);
+        pinAuthModal.addEventListener('click', (e) => {
+          if (e.target === pinAuthModal) closePinAuthModal();
+        });
+        pinAuthForm.addEventListener('submit', handlePinAuthSubmit);
+
+        lockCreatorBtn.addEventListener('click', () => {
+          appState.creatorUnlocked = false;
+          appState.previewAllUnlocked = false;
+          saveStorage();
+          renderGrid();
+          showToast('Mode Créateur verrouillé', '🔒');
+        });
+
+        togglePreviewAllBtn.addEventListener('click', () => {
+          requireCreatorPin(() => {
+            appState.previewAllUnlocked = !appState.previewAllUnlocked;
+            saveStorage();
+            renderGrid();
+            showToast(
+              appState.previewAllUnlocked
+                ? 'Toutes les cases sont visibles en aperçu'
+                : 'Verrouillage par date rétabli',
+              '👁️'
+            );
+          });
+        });
+
+        openPinSettingsBtn.addEventListener('click', () => {
+          requireCreatorPin(() => {
+            newPinInput.value = '';
+            changePinModal.classList.remove('hidden');
+            changePinModal.classList.add('flex');
+            setTimeout(() => newPinInput.focus(), 60);
+          });
+        });
+
+        closeChangePinBtn.addEventListener('click', () => {
+          changePinModal.classList.add('hidden');
+          changePinModal.classList.remove('flex');
+        });
+        changePinModal.addEventListener('click', (e) => {
+          if (e.target === changePinModal) {
+            changePinModal.classList.add('hidden');
+            changePinModal.classList.remove('flex');
+          }
+        });
+
+        changePinForm.addEventListener('submit', (e) => {
+          e.preventDefault();
+          const pinVal = newPinInput.value.trim();
+          if (!/^\d{4,8}$/.test(pinVal)) {
+            showToast('Entre entre 4 et 8 chiffres', '⚠️');
+            return;
+          }
+          appState.creatorPin = pinVal;
+          saveStorage();
+          changePinModal.classList.add('hidden');
+          changePinModal.classList.remove('flex');
+          showToast('Nouveau code PIN enregistré', '🔑');
+        });
+
+        exportJsonBtn.addEventListener('click', () => requireCreatorPin(handleExportJson));
+        importJsonInput.addEventListener('change', handleImportJson);
+
+        // Modale case
+        closeDoorModalBtn.addEventListener('click', closeDoorModal);
+        doorModal.addEventListener('click', (e) => {
+          if (e.target === doorModal) closeDoorModal();
+        });
+        toggleDoneBtn.addEventListener('click', handleToggleDone);
+        editThisDoorBtn.addEventListener('click', () => {
+          const dayToEdit = activeDoorDay || 1;
+          closeDoorModal();
+          requireCreatorPin(() => openEditor(dayToEdit));
+        });
+
+        // Modale éditeur
+        closeEditorModalBtn.addEventListener('click', closeEditor);
+        editorModal.addEventListener('click', (e) => {
+          if (e.target === editorModal) closeEditor();
+        });
+        doorEditorForm.addEventListener('submit', handleEditorSave);
+        restoreSingleDefaultBtn.addEventListener('click', handleRestoreSingleDefault);
+
+        // Modale installation
+        openInstallGuideBtn.addEventListener('click', () => {
+          installModal.classList.remove('hidden');
+          installModal.classList.add('flex');
+        });
+        closeInstallModalBtn.addEventListener('click', () => {
+          installModal.classList.add('hidden');
+          installModal.classList.remove('flex');
+        });
+        gotItInstallBtn.addEventListener('click', () => {
+          installModal.classList.add('hidden');
+          installModal.classList.remove('flex');
+        });
+        installModal.addEventListener('click', (e) => {
+          if (e.target === installModal) {
+            installModal.classList.add('hidden');
+            installModal.classList.remove('flex');
+          }
+        });
+
+        // Barre de navigation basse
+        navTodayBtn.addEventListener('click', () => {
+          const unlocked = getUnlockedDayByDate();
+          if (unlocked > 0) {
+            handleDoorPress(unlocked);
+          } else if (appState.creatorUnlocked && appState.previewAllUnlocked) {
+            handleDoorPress(1);
+          } else {
+            showToast('Aucune case débloquée avant le 1er décembre.', '🎄');
+          }
+        });
+
+        navCustomizeBtn.addEventListener('click', () => {
+          requireCreatorPin(() => openEditor(activeDoorDay || 1));
+        });
+
+        navResetBtn.addEventListener('click', () => {
+          requireCreatorPin(() => {
+            resetModal.classList.remove('hidden');
+            resetModal.classList.add('flex');
+          });
+        });
+
+        cancelResetBtn.addEventListener('click', () => {
+          resetModal.classList.add('hidden');
+          resetModal.classList.remove('flex');
+        });
+        resetModal.addEventListener('click', (e) => {
+          if (e.target === resetModal) {
+            resetModal.classList.add('hidden');
+            resetModal.classList.remove('flex');
+          }
+        });
+
+        resetProgressOnlyBtn.addEventListener('click', () => {
+          appState.openedDays = [1];
+          appState.doneDays = [];
+          saveStorage();
+          renderGrid();
+          resetModal.classList.add('hidden');
+          resetModal.classList.remove('flex');
+          showToast('Progression réinitialisée', '🔄');
+        });
+
+        resetEverythingBtn.addEventListener('click', () => {
+          doorsData = getFreshDefaultDoors();
+          appState.openedDays = [1];
+          appState.doneDays = [];
+          saveStorage();
+          renderGrid();
+          resetModal.classList.add('hidden');
+          resetModal.classList.remove('flex');
+          showToast('24 cases personnalisées restaurées', '🎄');
+        });
+
+        document.addEventListener('keydown', (e) => {
+          if (e.key === 'Escape') {
+            closeDoorModal();
+            closeEditor();
+            closePinAuthModal();
+            changePinModal.classList.add('hidden');
+            changePinModal.classList.remove('flex');
+            installModal.classList.add('hidden');
+            installModal.classList.remove('flex');
+            resetModal.classList.add('hidden');
+            resetModal.classList.remove('flex');
+          }
+        });
+      }
+
+      loadStorage();
+      createSnow();
+      bindEvents();
+      renderGrid();
+    })();
+  </script>
+</body>
+</html>
